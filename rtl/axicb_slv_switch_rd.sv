@@ -186,37 +186,76 @@ module axicb_slv_switch_rd
     endgenerate
 
     // OoO ID Management
-    axicb_slv_ooo
+    // axicb_slv_ooo
+    // #(
+    //     .RD_PATH         (1),
+    //     .AXI_ID_W        (AXI_ID_W),
+    //     .SLV_NB          (SLV_NB),
+    //     .MST_OSTDREQ_NUM (MST_OSTDREQ_NUM),
+    //     .MST_ID_MASK     (MST_ID_MASK),
+    //     .CCH_W           (RCH_W)
+    // )
+    // rresp_ooo
+    // (
+    //     .aclk    (aclk),
+    //     .aresetn (aresetn),
+    //     .srst    (srst),
+    //     .a_valid (i_arvalid),
+    //     .a_ready (i_arready),
+    //     .a_full  (rch_full),
+    //     .a_id    (i_arch[AXI_ADDR_W+:AXI_ID_W]),
+    //     .a_len   (a_len),
+    //     .a_ix    (slv_ar_targeted),
+    //     .a_mr    (ar_misrouting_c),
+    //     .c_en    (rch_en),
+    //     .c_grant (rch_grant),
+    //     .c_mr    (rch_mr),
+    //     .c_id    (rch_id),
+    //     .c_len   (rch_len),
+    //     .c_valid (o_rvalid),
+    //     .c_ready (i_rready),
+    //     .c_ch    (o_rch),
+    //     .c_end   (c_end)
+    // );
+
+
+    axicb_round_robin
     #(
-        .RD_PATH         (1),
-        .AXI_ID_W        (AXI_ID_W),
-        .SLV_NB          (SLV_NB),
-        .MST_OSTDREQ_NUM (MST_OSTDREQ_NUM),
-        .MST_ID_MASK     (MST_ID_MASK),
-        .CCH_W           (RCH_W)
+        .REQ_NB        (SLV_NB),
+        .REQ0_PRIORITY (0),
+        .REQ1_PRIORITY (0),
+        .REQ2_PRIORITY (0),
+        .REQ3_PRIORITY (0)
     )
-    rresp_ooo
+    rch_round_robin
     (
         .aclk    (aclk),
         .aresetn (aresetn),
         .srst    (srst),
-        .a_valid (i_arvalid),
-        .a_ready (i_arready),
-        .a_full  (rch_full),
-        .a_id    (i_arch[AXI_ADDR_W+:AXI_ID_W]),
-        .a_len   (a_len),
-        .a_ix    (slv_ar_targeted),
-        .a_mr    (ar_misrouting_c),
-        .c_en    (rch_en),
-        .c_grant (rch_grant),
-        .c_mr    (rch_mr),
-        .c_id    (rch_id),
-        .c_len   (rch_len),
-        .c_valid (o_rvalid),
-        .c_ready (i_rready),
-        .c_ch    (o_rch),
-        .c_end   (c_end)
+        .en      (rch_en),
+        .req     (o_rvalid),
+        .grant   (rch_grant)
     );
+
+    logic rch_en_r;
+    logic rch_en_c;
+
+    assign rch_en_c = |o_rvalid & i_rready;
+
+    always @ (posedge aclk or negedge aresetn) begin
+        if (!aresetn) begin
+            rch_en_r <= '0;
+        end else if (srst) begin
+            rch_en_r <= '0;
+        end else begin
+            if (rch_grant=='0) rch_en_r <= 1'b1;
+            else               rch_en_r <= 1'b0;
+        end
+    end
+
+    // TODO: is it really usefull ? round-robin should pass anyway a
+    // grant value if unmasked value > 0
+    assign rch_en = rch_en_c | rch_en_r;
 
 
     assign c_end = i_rvalid & i_rready & i_rlast;
@@ -259,27 +298,24 @@ module axicb_slv_switch_rd
 
     // Switching logic for RRESP channel
 
-    assign i_rvalid = (rch_mr)       ? 1'b1 :
-                      (rch_grant[0]) ? o_rvalid[0] :
+    assign i_rvalid = (rch_grant[0]) ? o_rvalid[0] :
                       (rch_grant[1]) ? o_rvalid[1] :
                       (rch_grant[2]) ? o_rvalid[2] :
                       (rch_grant[3]) ? o_rvalid[3] :
                                        1'b0;
 
-    assign i_rlast = (rch_mr)        ? (rlen==rch_len) & i_rvalid & i_rready :
-                     (rch_grant[0])  ? o_rlast[0] :
+    assign i_rlast = (rch_grant[0])  ? o_rlast[0] :
                      (rch_grant[1])  ? o_rlast[1] :
                      (rch_grant[2])  ? o_rlast[2] :
                      (rch_grant[3])  ? o_rlast[3] :
                                        1'b0;
 
-    assign o_rready[0] = rch_grant[0] & i_rready & !rch_mr;
-    assign o_rready[1] = rch_grant[1] & i_rready & !rch_mr;
-    assign o_rready[2] = rch_grant[2] & i_rready & !rch_mr;
-    assign o_rready[3] = rch_grant[3] & i_rready & !rch_mr;
+    assign o_rready[0] = rch_grant[0] & i_rready;
+    assign o_rready[1] = rch_grant[1] & i_rready;
+    assign o_rready[2] = rch_grant[2] & i_rready;
+    assign o_rready[3] = rch_grant[3] & i_rready;
 
-    assign i_rch = (rch_mr)       ? {'0, 2'h3, rch_id} :
-                   (rch_grant[0]) ? o_rch[0*RCH_W+:RCH_W] :
+    assign i_rch = (rch_grant[0]) ? o_rch[0*RCH_W+:RCH_W] :
                    (rch_grant[1]) ? o_rch[1*RCH_W+:RCH_W] :
                    (rch_grant[2]) ? o_rch[2*RCH_W+:RCH_W] :
                    (rch_grant[3]) ? o_rch[3*RCH_W+:RCH_W] :

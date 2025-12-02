@@ -135,10 +135,10 @@ module axicb_mst_switch_rd
 
     // RCH = {RESP, ID, DATA}
 
-    assign mst0_rch_targeted = ((MST0_ID_MASK & o_rch[0+:AXI_ID_W]) == MST0_ID_MASK);
-    assign mst1_rch_targeted = ((MST1_ID_MASK & o_rch[0+:AXI_ID_W]) == MST1_ID_MASK);
-    assign mst2_rch_targeted = ((MST2_ID_MASK & o_rch[0+:AXI_ID_W]) == MST2_ID_MASK);
-    assign mst3_rch_targeted = ((MST3_ID_MASK & o_rch[0+:AXI_ID_W]) == MST3_ID_MASK);
+    assign mst0_rch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_rch[0+:AXI_ID_W]) == MST0_ID_MASK);
+    assign mst1_rch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_rch[0+:AXI_ID_W]) == MST1_ID_MASK);
+    assign mst2_rch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_rch[0+:AXI_ID_W]) == MST2_ID_MASK);
+    assign mst3_rch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_rch[0+:AXI_ID_W]) == MST3_ID_MASK);
 
     assign i_rvalid[0] = (mst0_rch_targeted) ? o_rvalid : 1'b0;
     assign i_rvalid[1] = (mst1_rch_targeted) ? o_rvalid : 1'b0;

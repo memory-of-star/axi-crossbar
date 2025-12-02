@@ -145,45 +145,66 @@ module axicb_mst_switch_wr
     // Write Data Channel
     ///////////////////////////////////////////////////////////////////////////
 
-    axicb_scfifo
-    #(
-    .PASS_THRU  (0),
-    .ADDR_WIDTH (8),
-    .DATA_WIDTH (MST_NB)
-    )
-    wch_gnt_fifo
-    (
-    .aclk     (aclk),
-    .aresetn  (aresetn),
-    .srst     (srst),
-    .flush    (1'b0),
-    .data_in  (awch_grant),
-    .push     (o_awvalid & o_awready),
-    .full     (wch_full),
-    .data_out (wch_grant),
-    .pull     (o_wvalid & o_wready & o_wlast),
-    .empty    (wch_empty)
-    );
+    // axicb_scfifo
+    // #(
+    // .PASS_THRU  (0),
+    // .ADDR_WIDTH (8),
+    // .DATA_WIDTH (MST_NB)
+    // )
+    // wch_gnt_fifo
+    // (
+    // .aclk     (aclk),
+    // .aresetn  (aresetn),
+    // .srst     (srst),
+    // .flush    (1'b0),
+    // .data_in  (awch_grant),
+    // .push     (o_awvalid & o_awready),
+    // .full     (wch_full),
+    // .data_out (wch_grant),
+    // .pull     (o_wvalid & o_wready & o_wlast),
+    // .empty    (wch_empty)
+    // );
 
-    assign o_wvalid = (~wch_empty & wch_grant[0]) ? i_wvalid[0] :
-                      (~wch_empty & wch_grant[1]) ? i_wvalid[1] :
-                      (~wch_empty & wch_grant[2]) ? i_wvalid[2] :
-                      (~wch_empty & wch_grant[3]) ? i_wvalid[3] :
-                                                    1'b0;
+    // assign o_wvalid = (~wch_empty & wch_grant[0]) ? i_wvalid[0] :
+    //                   (~wch_empty & wch_grant[1]) ? i_wvalid[1] :
+    //                   (~wch_empty & wch_grant[2]) ? i_wvalid[2] :
+    //                   (~wch_empty & wch_grant[3]) ? i_wvalid[3] :
+    //                                                 1'b0;
 
-    assign o_wlast = (~wch_empty & wch_grant[0]) ? i_wlast[0] :
-                     (~wch_empty & wch_grant[1]) ? i_wlast[1] :
-                     (~wch_empty & wch_grant[2]) ? i_wlast[2] :
-                     (~wch_empty & wch_grant[3]) ? i_wlast[3] :
-                                                   1'b0;
+    // assign o_wlast = (~wch_empty & wch_grant[0]) ? i_wlast[0] :
+    //                  (~wch_empty & wch_grant[1]) ? i_wlast[1] :
+    //                  (~wch_empty & wch_grant[2]) ? i_wlast[2] :
+    //                  (~wch_empty & wch_grant[3]) ? i_wlast[3] :
+    //                                                1'b0;
 
-    assign i_wready = (wch_empty) ? {MST_NB{1'b0}} :
-                                     wch_grant & {MST_NB{o_wready}};
+    // assign i_wready = (wch_empty) ? {MST_NB{1'b0}} :
+    //                                  wch_grant & {MST_NB{o_wready}};
 
-    assign o_wch = (~wch_empty & wch_grant[0]) ? i_wch[0*WCH_W+:WCH_W] :
-                   (~wch_empty & wch_grant[1]) ? i_wch[1*WCH_W+:WCH_W] :
-                   (~wch_empty & wch_grant[2]) ? i_wch[2*WCH_W+:WCH_W] :
-                   (~wch_empty & wch_grant[3]) ? i_wch[3*WCH_W+:WCH_W] :
+    // assign o_wch = (~wch_empty & wch_grant[0]) ? i_wch[0*WCH_W+:WCH_W] :
+    //                (~wch_empty & wch_grant[1]) ? i_wch[1*WCH_W+:WCH_W] :
+    //                (~wch_empty & wch_grant[2]) ? i_wch[2*WCH_W+:WCH_W] :
+    //                (~wch_empty & wch_grant[3]) ? i_wch[3*WCH_W+:WCH_W] :
+    //                                              {WCH_W{1'b0}};
+
+    
+    assign o_wvalid = (awch_grant[0]) ? i_wvalid[0] :
+                      (awch_grant[1]) ? i_wvalid[1] :
+                      (awch_grant[2]) ? i_wvalid[2] :
+                      (awch_grant[3]) ? i_wvalid[3] :
+                                1'b0;
+
+    assign o_wlast = (awch_grant[0]) ? i_wlast[0] :
+                     (awch_grant[1]) ? i_wlast[1] :
+                     (awch_grant[2]) ? i_wlast[2] :
+                     (awch_grant[3]) ? i_wlast[3] :
+                                1'b0;
+
+    assign i_wready = awch_grant & {MST_NB{o_wready}};
+
+    assign o_wch = (awch_grant[0]) ? i_wch[0*WCH_W+:WCH_W] :
+                   (awch_grant[1]) ? i_wch[1*WCH_W+:WCH_W] :
+                   (awch_grant[2]) ? i_wch[2*WCH_W+:WCH_W] :
+                   (awch_grant[3]) ? i_wch[3*WCH_W+:WCH_W] :
                                                  {WCH_W{1'b0}};
 
 
@@ -193,10 +214,10 @@ module axicb_mst_switch_wr
 
     // BCH = {RESP, ID}
 
-    assign mst0_bch_targeted = ((MST0_ID_MASK & o_bch[0+:AXI_ID_W]) == MST0_ID_MASK);
-    assign mst1_bch_targeted = ((MST1_ID_MASK & o_bch[0+:AXI_ID_W]) == MST1_ID_MASK);
-    assign mst2_bch_targeted = ((MST2_ID_MASK & o_bch[0+:AXI_ID_W]) == MST2_ID_MASK);
-    assign mst3_bch_targeted = ((MST3_ID_MASK & o_bch[0+:AXI_ID_W]) == MST3_ID_MASK);
+    assign mst0_bch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_bch[0+:AXI_ID_W]) == MST0_ID_MASK);
+    assign mst1_bch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_bch[0+:AXI_ID_W]) == MST1_ID_MASK);
+    assign mst2_bch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_bch[0+:AXI_ID_W]) == MST2_ID_MASK);
+    assign mst3_bch_targeted = ((('h3 << (AXI_ID_W - 2)) & o_bch[0+:AXI_ID_W]) == MST3_ID_MASK);
 
     assign i_bvalid[0] = (mst0_bch_targeted) ? o_bvalid : 1'b0;
     assign i_bvalid[1] = (mst1_bch_targeted) ? o_bvalid : 1'b0;

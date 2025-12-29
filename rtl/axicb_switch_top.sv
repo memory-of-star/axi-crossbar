@@ -5,7 +5,6 @@
 `default_nettype none
 
 module axicb_switch_top
-
     #(
         // Address width in bits
         parameter AXI_ADDR_W = 8,
@@ -106,6 +105,55 @@ module axicb_switch_top
         input  wire  [SLV_NB            -1:0] o_rlast,
         input  wire  [SLV_NB*RCH_W      -1:0] o_rch
     );
+
+
+// `ifdef SIMULATION
+    logic [63:0] from_mst_read_issue_counter;
+    logic [63:0] from_mst_write_addr_issue_counter;
+    logic [63:0] from_mst_write_data_issue_counter;
+    logic [63:0] from_mst_read_return_counter;
+    logic [63:0] from_mst_write_return_counter;
+
+    logic [63:0] to_slv_read_issue_counter;
+    logic [63:0] to_slv_write_addr_issue_counter;
+    logic [63:0] to_slv_write_data_issue_counter;
+    logic [63:0] to_slv_read_return_counter;
+    logic [63:0] to_slv_write_return_counter;
+
+    always_ff @(posedge aclk) begin
+      if (~aresetn) begin
+        from_mst_read_issue_counter <= 0;
+        from_mst_write_addr_issue_counter <= 0;
+        from_mst_write_data_issue_counter <= 0;
+        from_mst_read_return_counter <= 0;
+        from_mst_write_return_counter <= 0;
+      end
+      else begin
+        from_mst_read_issue_counter <= from_mst_read_issue_counter + (i_arvalid & i_arready);
+        from_mst_write_addr_issue_counter <= from_mst_write_addr_issue_counter + (i_awvalid & i_awready);
+        from_mst_write_data_issue_counter <= from_mst_write_data_issue_counter + (i_wvalid & i_wready);
+        from_mst_read_return_counter <= from_mst_read_return_counter + (i_rvalid & i_rready);
+        from_mst_write_return_counter <= from_mst_write_return_counter + (i_bvalid & i_bready);
+      end
+    end
+
+    always_ff @(posedge aclk) begin
+      if (~aresetn) begin
+        to_slv_read_issue_counter <= 0;
+        to_slv_write_addr_issue_counter <= 0;
+        to_slv_write_data_issue_counter <= 0;
+        to_slv_read_return_counter <= 0;
+        to_slv_write_return_counter <= 0;
+      end
+      else begin
+        to_slv_read_issue_counter <= to_slv_read_issue_counter + (o_arvalid & o_arready);
+        to_slv_write_addr_issue_counter <= to_slv_write_addr_issue_counter + (o_awvalid & o_awready);
+        to_slv_write_data_issue_counter <= to_slv_write_data_issue_counter + (o_wvalid & o_wready);
+        to_slv_read_return_counter <= to_slv_read_return_counter + (o_rvalid & o_rready);
+        to_slv_write_return_counter <= to_slv_write_return_counter + (o_bvalid & o_bready);
+      end
+    end
+// `endif
 
     genvar i, j;
         

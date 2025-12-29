@@ -117,6 +117,55 @@ module axicb_mst_if
         input  wire  [AXI_RUSER_W   -1:0] o_ruser
     );
 
+
+// `ifdef SIMULATION
+    logic [63:0] from_switch_read_issue_counter;
+    logic [63:0] from_switch_write_addr_issue_counter;
+    logic [63:0] from_switch_write_data_issue_counter;
+    logic [63:0] from_switch_read_return_counter;
+    logic [63:0] from_switch_write_return_counter;
+
+    logic [63:0] to_external_slv_read_issue_counter;
+    logic [63:0] to_external_slv_write_addr_issue_counter;
+    logic [63:0] to_external_slv_write_data_issue_counter;
+    logic [63:0] to_external_slv_read_return_counter;
+    logic [63:0] to_external_slv_write_return_counter;
+
+    always_ff @(posedge i_aclk) begin
+      if (~i_aresetn) begin
+        from_switch_read_issue_counter <= 0;
+        from_switch_write_addr_issue_counter <= 0;
+        from_switch_write_data_issue_counter <= 0;
+        from_switch_read_return_counter <= 0;
+        from_switch_write_return_counter <= 0;
+      end
+      else begin
+        from_switch_read_issue_counter <= from_switch_read_issue_counter + (i_arvalid & i_arready);
+        from_switch_write_addr_issue_counter <= from_switch_write_addr_issue_counter + (i_awvalid & i_awready);
+        from_switch_write_data_issue_counter <= from_switch_write_data_issue_counter + (i_wvalid & i_wready);
+        from_switch_read_return_counter <= from_switch_read_return_counter + (i_rvalid & i_rready);
+        from_switch_write_return_counter <= from_switch_write_return_counter + (i_bvalid & i_bready);
+      end
+    end
+
+    always_ff @(posedge o_aclk) begin
+      if (~o_aresetn) begin
+        to_external_slv_read_issue_counter <= 0;
+        to_external_slv_write_addr_issue_counter <= 0;
+        to_external_slv_write_data_issue_counter <= 0;
+        to_external_slv_read_return_counter <= 0;
+        to_external_slv_write_return_counter <= 0;
+      end
+      else begin
+        to_external_slv_read_issue_counter <= to_external_slv_read_issue_counter + (o_arvalid & o_arready);
+        to_external_slv_write_addr_issue_counter <= to_external_slv_write_addr_issue_counter + (o_awvalid & o_awready);
+        to_external_slv_write_data_issue_counter <= to_external_slv_write_data_issue_counter + (o_wvalid & o_wready);
+        to_external_slv_read_return_counter <= to_external_slv_read_return_counter + (o_rvalid & o_rready);
+        to_external_slv_write_return_counter <= to_external_slv_write_return_counter + (o_bvalid & o_bready);
+      end
+    end
+// `endif
+
     ///////////////////////////////////////////////////////////////////////////////
     // Logic declarations
     ///////////////////////////////////////////////////////////////////////////////
@@ -492,6 +541,20 @@ module axicb_mst_if
 
     assign i_arready = ~ar_full;
     assign o_arvalid = ~ar_empty;
+
+    logic [63:0] ar_scfifo_push_counter;
+    logic [63:0] ar_scfifo_pop_counter;
+
+    always_ff @(posedge i_aclk) begin
+      if (~i_aresetn) begin
+        ar_scfifo_push_counter <= 0;
+        ar_scfifo_pop_counter <= 0;
+      end
+      else begin
+        ar_scfifo_push_counter <= ar_scfifo_push_counter + (i_arvalid & i_arready);
+        ar_scfifo_pop_counter <= ar_scfifo_pop_counter + (o_arvalid & o_arready);
+      end
+    end
 
     ///////////////////////////////////////////////////////////////////////////
     // Read Data Channel

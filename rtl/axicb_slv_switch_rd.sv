@@ -294,7 +294,7 @@ module axicb_slv_switch_rd
     end
 
     // Activates the arbiter in OoO module on first read completion dataphase
-    assign rch_en = rfirst;
+    // assign rch_en = rfirst;
 
     // Switching logic for RRESP channel
 
